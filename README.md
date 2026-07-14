@@ -1,22 +1,22 @@
 #############################################################################
 # RUNNING postprocessing
 ###########################################################################
-# add the following row to file mip_info.csv
-# MIPNAME - identifier used in code to select the relevant information from mip_info.csv
-#          - include 'CMIP' or 'TRENDY' or 'ISIMIP' in this name depending on what the MIP is.
-#          - you might need to add for another mip, but try and use one of these if possible
-#          - the differences between them are mainly in the syntax of output file 
-#          - plus small formatting details and sometimes variable names
-# model - model name for output file (e.g. JULES-ES, UKESM1-0-LL, HadGEM3-GC31-LL)
-# suite_id - usually rose suite name (src_dir+suite_name = path to data - this is not always rose suite id)
-# src_dir - base path to input data (suite_name will be added to find actual data)
-# run_name - start of filename for input data (as defined in JULES output profiles)
-# out_scenario - scenario for output file name (e.g. land-hist, historical, rcp2p6, c20c)
-# in_scenario - scenario for input file name (e.g. S2, S3)
-# start_year_in - start year for output (if not all available files are used)
-#                 set to less than 0 to read all available files
-# end_year_in - end year for output (if not all available files are used)
-#                set to less than 0 to read all available files
+add the following row to file mip_info.csv
+MIPNAME - identifier used in code to select the relevant information from mip_info.csv
+         - include 'CMIP' or 'TRENDY' or 'ISIMIP' in this name depending on what the MIP is.
+         - you might need to add for another mip, but try and use one of these if possible
+         - the differences between them are mainly in the syntax of output file 
+         - plus small formatting details and sometimes variable names
+model - model name for output file (e.g. JULES-ES, UKESM1-0-LL, HadGEM3-GC31-LL)
+suite_id - usually rose suite name (src_dir+suite_name = path to data - this is not always rose suite id)
+src_dir - base path to input data (suite_name will be added to find actual data)
+run_name - start of filename for input data (as defined in JULES output profiles)
+out_scenario - scenario for output file name (e.g. land-hist, historical, rcp2p6, c20c)
+in_scenario - scenario for input file name (e.g. S2, S3)
+start_year_in - start year for output (if not all available files are used)
+                set to less than 0 to read all available files
+end_year_in - end year for output (if not all available files are used)
+               set to less than 0 to read all available files
 
 On the Met Office linux system
 module load scitools
@@ -39,7 +39,7 @@ The variables to be postprocessed are defined in ***_variables.py where *** is t
 first term (before the underscore) of the MIPNAME. This is only used outside rose.
 
 #############################################################################
-# ISSUES
+ISSUES
 ###################################################################
 CMIP6:
    fNdep: should be monthly (Emon) and not annual 
@@ -54,7 +54,7 @@ ISIMIP:
 
 
 #############################################################################
-# RUNNING MIP_CONVERT to make CMIP data for submission
+RUNNING MIP_CONVERT to make CMIP data for submission
 ###########################################################################
 Getting hold of the code;
 fcm co https://code.metoffice.gov.uk/svn/cdds/main/branches/dev/matthewmizielinski/r8439_1898_JULES_land_only
