@@ -288,14 +288,11 @@ def main():
             else:
                 print("INFO: outfilename: " + os.path.basename(outfilename))
 
-            # Fast-path skip for monthly layered-soilbgc split files in backfill mode:
-            # avoid loading/processing data when all expected split files already exist.
-            process_func = diag_dic.get(var, {}).get("process_func", {})
-            func_name = process_func.get("func")
+            # Fast-path skip for any monthly variable whose split files all already exist,
+            # avoiding expensive cube loading/processing entirely in backfill mode.
             _, outprofile = sort_varout_outprofile_name(var)
             if (
                 bool(L_BACKFILL_MISSING_FILES)
-                and func_name == "layered_soilbgc_func"
                 and "month" in outprofile.lower()
             ):
                 expected_split_files = expected_split_files_for_monthly(
