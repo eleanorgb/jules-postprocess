@@ -57,6 +57,11 @@ from cubelist_functions import (
 
 warnings.filterwarnings("ignore")
 
+# Status codes used across write/processing paths.
+STATUS_OK = 0
+STATUS_ERROR = 1
+STATUS_SKIPPED = 2
+
 # #############################################################################
 # #########################################################################
 # read command line arguments and finsh imports
@@ -218,7 +223,7 @@ def main():
     var_error = "\n"
     outfile_error = "\n"
     for var in diags:
-        errorcode = 0
+        errorcode = STATUS_OK
         print("# ##### " + var + " ##########")
         start_time = time.time()
         # ######################################################################
@@ -258,7 +263,7 @@ def main():
             if (
                 os.path.exists(outfilename)
                 and bool(L_BACKFILL_MISSING_FILES)
-                and errorcode == 0
+                and errorcode == STATUS_OK
             ):
                 print("INFO: file exists: " + os.path.basename(outfilename))
                 continue
@@ -273,9 +278,9 @@ def main():
             )
             if cube is None:
                 var_error = "cube is None"
-                errorcode = 1
+                errorcode = STATUS_ERROR
 
-            if errorcode == 1:
+            if errorcode == STATUS_ERROR:
                 var_error = f"{var_error} ERROR: {var}\n"
                 outfile_error = outfile_error + outfilename + "\n"
                 continue
@@ -298,10 +303,15 @@ def main():
             outfilename, varout, errorcode = write_out_final_cube(
                 diag_dic, cube, var, out_dir, syr, eyr, l_onlymakefname=False
             )
-            if errorcode == 1:
+            if errorcode == STATUS_ERROR:
                 var_error = f"{var_error} ERROR: {var}\n"
                 outfile_error = outfile_error + outfilename + "\n"
                 print(f"ERROR: failed to write {var} to {outfilename}")
+                continue
+            if errorcode == STATUS_SKIPPED:
+                print(
+                    f"INFO: all split files already exist for {var}; skipping write"
+                )
                 continue
             print(f"SUCCESS: {var} written to {outfilename}")
 
@@ -328,7 +338,7 @@ def make_gridded_files(src_dir, diag_dic, time_cons, var, syr, eyr):
     make the gridded jules data
     """
 
-    errorcode = 0
+    errorcode = STATUS_OK
 
     # get input diagnostics
     try:
@@ -336,7 +346,7 @@ def make_gridded_files(src_dir, diag_dic, time_cons, var, syr, eyr):
     except:
         print("ERROR: check variable translations (either diag_dic or json file)")
         print("ERROR:" + var + " is not linked to a specified jules output variable")
-        errorcode = 1  # problem with variable name
+        errorcode = STATUS_ERROR  # problem with variable name
         return None, errorcode
 
     jules_profname = diag_dic[var]["jules_profile"]
@@ -364,7 +374,7 @@ def make_gridded_files(src_dir, diag_dic, time_cons, var, syr, eyr):
 
     # get input filenames and check they exist
     files_in, errorcode = make_infilename(src_dir, jules_profname, syr, eyr)
-    if errorcode == 1:  # not all files exist
+    if errorcode == STATUS_ERROR:  # not all files exist
         return None, errorcode
 
     func = None
@@ -377,7 +387,7 @@ def make_gridded_files(src_dir, diag_dic, time_cons, var, syr, eyr):
     else:
         if inputdiags.__class__.__name__ == "list":
             print("ERROR: missing function for pre-processing")
-            errorcode = 1  # problem with function name
+            errorcode = STATUS_ERROR  # problem with function name
             return None, errorcode
 
     # read jules data
@@ -388,24 +398,24 @@ def make_gridded_files(src_dir, diag_dic, time_cons, var, syr, eyr):
             cube, errorcode = get_jules_cube(
                 diag_in, files_in, MIPNAME, drive_model, time_cons=time_cons
             )
-            if errorcode == 1:
+            if errorcode == STATUS_ERROR:
                 print(f"ERROR: can't find {diag_in} in {files_in[0]}")
                 return None, errorcode
             cubelist.append(cube)
         cube, errorcode = func(cubelist, var)
-        if errorcode == 1:
+        if errorcode == STATUS_ERROR:
             print(f"ERROR: problem with {inputdiags} in {files_in[0]}")
     else:
         # one variable read from the files
         cube, errorcode = get_jules_cube(
             inputdiags, files_in, MIPNAME, drive_model, time_cons=time_cons
         )
-        if errorcode == 1:
+        if errorcode == STATUS_ERROR:
             print(f"ERROR: cant find {inputdiags} in {files_in[0]}")
             return None, errorcode
         if func is not None:
             cube, errorcode = func(cube, var)
-            if errorcode == 1:
+            if errorcode == STATUS_ERROR:
                 print(f"ERROR: problem wth {func} for preprocessing")
                 return None, errorcode
 
@@ -438,7 +448,7 @@ def make_gridded_files(src_dir, diag_dic, time_cons, var, syr, eyr):
         "frac_annual",
     ]:
         cube, errorcode = select_vegfrac(cube, var)
-        if errorcode == 1:
+        if errorcode == STATUS_ERROR:
             print(f"ERROR: problem with select_vegfrac function")
             return None, errorcode
 
@@ -509,7 +519,7 @@ def make_infilename(src_dir, jules_profname, syr, eyr):
     # only files between start_year and end_year
     # CONFIG_ARGS = config_parse_args(MIPNAME)
 
-    errorcode = 0
+    errorcode = STATUS_OK
     files_in = []
 
     years = [str(year) for year in np.arange(syr, eyr + 1)]
@@ -517,7 +527,7 @@ def make_infilename(src_dir, jules_profname, syr, eyr):
         files_in, errorcode = imogen_func.make_infilename_imogen(
             src_dir, jules_profname, years
         )
-        if errorcode == 1:
+        if errorcode == STATUS_ERROR:
             return files_in, errorcode
     else:
         if not L_JULES_ROSE:
@@ -600,7 +610,7 @@ def make_infilename(src_dir, jules_profname, syr, eyr):
 
     if len(existing_files) == 0:
         print("ERROR: No input files found")
-        errorcode = 1
+        errorcode = STATUS_ERROR
 
     return existing_files, errorcode
 
@@ -611,7 +621,7 @@ def make_outfilename(out_dir, outprofile, var, syr, eyr, diag_dic):
     """
     make filename of outfilename
     """
-    errorcode = 0
+    errorcode = STATUS_OK
     if "CMIP" in MIPNAME.upper() and "IMOGEN" not in MIPNAME.upper():
         outfilename = cmip_func.make_outfilename_cmip(
             out_dir, outprofile, var, syr, eyr
@@ -662,7 +672,7 @@ def write_out_final_cube(diag_dic, cube, var, out_dir, syr, eyr, l_onlymakefname
     """
     write out cube
     """
-    errorcode = 0
+    errorcode = STATUS_OK
     # print stats if interested
     if L_TESTING and not l_onlymakefname:
         print(cube)
@@ -715,7 +725,7 @@ def write_out_final_cube(diag_dic, cube, var, out_dir, syr, eyr, l_onlymakefname
     outfilename, errorcode = make_outfilename(
         out_dir, outprofile, varout, syr, eyr, diag_dic
     )
-    if errorcode == 1:
+    if errorcode == STATUS_ERROR:
         return outfilename, varout, errorcode
 
     if not l_onlymakefname:
@@ -767,6 +777,22 @@ def write_out_final_cube(diag_dic, cube, var, out_dir, syr, eyr, l_onlymakefname
             if not L_TESTING:
                 if divide_files:
                     subtimes = 120  # 10 years for monthly data
+
+                    # In backfill mode, skip expensive write prep if every split file exists.
+                    n_time = len(cube.coord("time").points)
+                    n_chunks = int(np.ceil(float(n_time) / float(subtimes)))
+                    expected_split_files = [
+                        outfilename[:-3] + "_separate" + str(i) + ".nc"
+                        for i in range(n_chunks)
+                    ]
+                    if bool(L_BACKFILL_MISSING_FILES) and all(
+                        os.path.exists(path) for path in expected_split_files
+                    ):
+                        print(
+                            "INFO: all expected split output files already exist; skipping"
+                        )
+                        return outfilename, varout, STATUS_SKIPPED
+
                     cube_count = -1
                     iris.coord_categorisation.add_year(cube, "time")
                     for i in range(0, len(cube.coord("time").points), subtimes):
@@ -798,7 +824,7 @@ def write_out_final_cube(diag_dic, cube, var, out_dir, syr, eyr, l_onlymakefname
                                 cubeout.data = cubeout.core_data().astype("float32")
                             except Exception as e:
                                 print(f"ERROR: failed to mask invalid values for {var}: {e}")
-                                errorcode = 1
+                                errorcode = STATUS_ERROR
                                 return outfilename, varout, errorcode
                         if "isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower():
                             # sort _nlim notation in var_name, as done in
@@ -837,7 +863,7 @@ def write_out_final_cube(diag_dic, cube, var, out_dir, syr, eyr, l_onlymakefname
 
                         except Exception as e:
                             print(f"ERROR: failed to mask invalid values for {var}: {e}")
-                            errorcode = 1
+                            errorcode = STATUS_ERROR
                             return outfilename, varout, errorcode
                     if "isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower():
                         # sort _nlim notation in var_name, as done in
@@ -924,7 +950,7 @@ def add_soil_info(cube):
     """
     add soil depth information
     """
-    errorcode = 0
+    errorcode = STATUS_OK
     soil_coord = cube.coord("soil")
     if len(soil_coord.points) == 4:  # standard jules
         dzsoil_io = [0.1, 0.25, 0.65, 2.0]
@@ -971,7 +997,7 @@ def add_soil_info(cube):
     elif len(soil_coord.points) == 10:
         dzsoil_io = [0.1, 0.15, 0.22, 0.33, 0.5, 0.74, 1.1, 1.64, 2.45, 3.66]
     else:
-        errorcode = 1
+        errorcode = STATUS_ERROR
         print("[ERROR]: need soil depth coordinates to be set properly")
         return cube, errorcode  
 
@@ -994,7 +1020,7 @@ def get_jules_cube(diag_in, files_in, mip_name, drive_model, time_cons=None):
     """
     read and pre-process jules cube
     """
-    errorcode = 0
+    errorcode = STATUS_OK
 
     load_method = "jules_xarray load"
     print(f"INFO: load cube using {load_method} for {diag_in}")
@@ -1008,7 +1034,7 @@ def get_jules_cube(diag_in, files_in, mip_name, drive_model, time_cons=None):
                 files_in, variable_cons, time_cons, diag_in, drive_model
             )
         except:
-            errorcode = 1
+            errorcode = STATUS_ERROR
             return None, errorcode
             # raise ValueError(f"{diag_in} not available in {files_in[0]}")
     else:
@@ -1016,7 +1042,7 @@ def get_jules_cube(diag_in, files_in, mip_name, drive_model, time_cons=None):
         try:
             cube = jules_xarray.load(files_in, variable_cons & time_cons)
         except:
-            errorcode = 1
+            errorcode = STATUS_ERROR
             return None, errorcode
         # raise ValueError(diag_in + " not working for " + files_in[0])
 
@@ -1036,7 +1062,7 @@ def get_jules_cube(diag_in, files_in, mip_name, drive_model, time_cons=None):
                 if coord_name != "soil"
                 else add_soil_info(cube)
             )
-            if errorcode != 0:
+            if errorcode != STATUS_OK:
                 return cube, errorcode
 
     # might need these for TRENDY
