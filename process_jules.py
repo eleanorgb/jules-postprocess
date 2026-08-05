@@ -159,6 +159,21 @@ def print_run_information(src_dir, out_dir):
 
 # #########################################################################
 # #########################################################################
+def expected_split_files_for_monthly(outfilename, syr, eyr, subtimes=120):
+    """Return expected split filenames for monthly outputs.
+
+    This mirrors the split naming pattern used in write_out_final_cube.
+    """
+    n_years = max(0, int(eyr) - int(syr) + 1)
+    n_time = n_years * 12
+    n_chunks = max(1, int(np.ceil(float(n_time) / float(subtimes))))
+    return [
+        outfilename[:-3] + "_separate" + str(i) + ".nc" for i in range(n_chunks)
+    ]
+
+
+# #########################################################################
+# #########################################################################
 def resolve_fill_value(cube_in, cmip_case, default_fill=np.float32(1.0e20)):
     """Return fill value to pass to iris.save.
 
@@ -272,6 +287,25 @@ def main():
                 continue
             else:
                 print("INFO: outfilename: " + os.path.basename(outfilename))
+
+            # Fast-path skip for monthly layered-soilbgc split files in backfill mode:
+            # avoid loading/processing data when all expected split files already exist.
+            process_func = diag_dic.get(var, {}).get("process_func", {})
+            func_name = process_func.get("func")
+            _, outprofile = sort_varout_outprofile_name(var)
+            if (
+                bool(L_BACKFILL_MISSING_FILES)
+                and func_name == "layered_soilbgc_func"
+                and "month" in outprofile.lower()
+            ):
+                expected_split_files = expected_split_files_for_monthly(
+                    outfilename, syr, eyr
+                )
+                if all(os.path.exists(path) for path in expected_split_files):
+                    print(
+                        "INFO: all expected split output files already exist; skipping"
+                    )
+                    continue
 
             cube, errorcode = make_gridded_files(
                 src_dir, diag_dic, time_cons, var, syr, eyr
