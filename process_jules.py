@@ -174,6 +174,11 @@ _TIMESTEPS_PER_YEAR = {
 def subtimes_for_outprofile(outprofile, years_per_chunk=10):
     """Return the number of timesteps per chunk for a given outprofile."""
     outprofile_lower = outprofile.lower()
+    if "daily" in outprofile_lower:
+        raise NotImplementedError(
+            f"subtimes_for_outprofile: daily outprofile '{outprofile}' not supported; "
+            "timesteps/year depends on the calendar (360/365/366) and must be read from the file."
+        )
     tpy = next(
         (v for k, v in _TIMESTEPS_PER_YEAR.items() if k in outprofile_lower),
         12,  # default: monthly
@@ -189,7 +194,7 @@ def expected_split_files(outfilename, syr, eyr, outprofile):
     This mirrors the split naming pattern used in write_out_final_cube.
     """
     subtimes = subtimes_for_outprofile(outprofile)
-    tpy = subtimes // 10
+    tpy = subtimes_for_outprofile(outprofile, years_per_chunk=1)
     n_years = max(0, int(eyr) - int(syr) + 1)
     n_time = n_years * tpy
     n_chunks = max(1, int(np.ceil(float(n_time) / float(subtimes))))
