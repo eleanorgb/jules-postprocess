@@ -159,13 +159,39 @@ def print_run_information(src_dir, out_dir):
 
 # #########################################################################
 # #########################################################################
-def expected_split_files_for_monthly(outfilename, syr, eyr, subtimes=120):
-    """Return expected split filenames for monthly outputs.
+_TIMESTEPS_PER_YEAR = {
+    "month": 12,
+    "annual": 1,
+    "yr": 1,
+    # "day" is intentionally absent: daily data is currently excluded from
+    # processing and the correct timestep count depends on the calendar
+    # (360, 365, or 366), which must be read from the file.
+}
+
+
+# #########################################################################
+# #########################################################################
+def subtimes_for_outprofile(outprofile, years_per_chunk=10):
+    """Return the number of timesteps per chunk for a given outprofile."""
+    outprofile_lower = outprofile.lower()
+    tpy = next(
+        (v for k, v in _TIMESTEPS_PER_YEAR.items() if k in outprofile_lower),
+        12,  # default: monthly
+    )
+    return years_per_chunk * tpy
+
+
+# #########################################################################
+# #########################################################################
+def expected_split_files(outfilename, syr, eyr, outprofile):
+    """Return expected split filenames, inferring timesteps/year from outprofile.
 
     This mirrors the split naming pattern used in write_out_final_cube.
     """
+    subtimes = subtimes_for_outprofile(outprofile)
+    tpy = subtimes // 10
     n_years = max(0, int(eyr) - int(syr) + 1)
-    n_time = n_years * 12
+    n_time = n_years * tpy
     n_chunks = max(1, int(np.ceil(float(n_time) / float(subtimes))))
     return [
         outfilename[:-3] + "_separate" + str(i) + ".nc" for i in range(n_chunks)
@@ -288,17 +314,14 @@ def main():
             else:
                 print("INFO: outfilename: " + os.path.basename(outfilename))
 
-            # Fast-path skip for any monthly variable whose split files all already exist,
-            # avoiding expensive cube loading/processing entirely in backfill mode.
+            # Fast-path skip: avoid loading/processing data in backfill mode when
+            # all expected split files already exist.
+            # Not applied to daily data: chunk count depends on calendar (360/365/366)
+            # which can only be determined by reading the file.
             _, outprofile = sort_varout_outprofile_name(var)
-            if (
-                bool(L_BACKFILL_MISSING_FILES)
-                and "month" in outprofile.lower()
-            ):
-                expected_split_files = expected_split_files_for_monthly(
-                    outfilename, syr, eyr
-                )
-                if all(os.path.exists(path) for path in expected_split_files):
+            if bool(L_BACKFILL_MISSING_FILES) and "daily" not in var:
+                split_files = expected_split_files(outfilename, syr, eyr, outprofile)
+                if all(os.path.exists(path) for path in split_files):
                     print(
                         "INFO: all expected split output files already exist; skipping"
                     )
@@ -807,7 +830,8 @@ def write_out_final_cube(diag_dic, cube, var, out_dir, syr, eyr, l_onlymakefname
 
             if not L_TESTING:
                 if divide_files:
-                    subtimes = 120  # 10 years for monthly data
+                    # 10 years of data per chunk; derive from outprofile.
+                    subtimes = subtimes_for_outprofile(outprofile)
 
                     # In backfill mode, skip expensive write prep if every split file exists.
                     n_time = len(cube.coord("time").points)
