@@ -51,6 +51,7 @@ from cubelist_functions import (
     neefire_func,
     select_toplayer_soilmois,
     fch4_local_func,
+    fwetl_local_func,
     zw_local_func
 )
 
