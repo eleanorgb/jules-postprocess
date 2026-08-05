@@ -270,6 +270,10 @@ def main():
             cube, errorcode = make_gridded_files(
                 src_dir, diag_dic, time_cons, var, syr, eyr
             )
+            if cube is None:
+                var_error = "cube is None"
+                errorcode = 1
+
             if errorcode == 1:
                 var_error = f"{var_error} ERROR: {var}\n"
                 outfile_error = outfile_error + outfilename + "\n"
