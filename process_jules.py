@@ -300,7 +300,7 @@ def main():
                 diag_dic, None, var, out_dir, syr, eyr, l_onlymakefname=True
             )
 
-            if "isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower():
+            if ("isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower()) and "wiemip" not in MIPNAME.lower():
                 outfilename = isimip_func.sort_outfilename_isimip(
                     outfilename, var, varout
                 )
@@ -607,7 +607,7 @@ def make_infilename(src_dir, jules_profname, syr, eyr):
             if (
                 "isimip" in CONFIG_ARGS["MODEL_INFO"]["mipname"].lower()
                 or "crujra" in CONFIG_ARGS["MODEL_INFO"]["mipname"].lower()
-            ):
+            ) and "wiemip" not in CONFIG_ARGS["MODEL_INFO"]["mipname"].lower():
                 if isinstance(jules_profname, list):
                     for profname in jules_profname:
                         files_in.extend(
@@ -712,7 +712,7 @@ def make_outfilename(out_dir, outprofile, var, syr, eyr, diag_dic):
                 + outprofile
                 + ".nc"
             )
-    elif "isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower():
+    elif ("isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower()) and "wiemip" not in MIPNAME.lower():
         outfilename = isimip_func.make_outfilename_isimip(
             out_dir, outprofile, var, syr, eyr
         )
@@ -775,7 +775,7 @@ def write_out_final_cube(diag_dic, cube, var, out_dir, syr, eyr, l_onlymakefname
         fill_value = resolve_fill_value(cube, is_cmip)
 
         # sort out formatting of ISIMIP output
-        if "isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower():
+        if ("isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower()) and "wiemip" not in MIPNAME.lower():
             cube = isimip_func.sort_isimip_cube(cube, outprofile)
 
     if "cmip" in MIPNAME.lower():
@@ -790,11 +790,11 @@ def write_out_final_cube(diag_dic, cube, var, out_dir, syr, eyr, l_onlymakefname
     if not l_onlymakefname:
         if "imogen" in MIPNAME.lower():
             cube.var_name = diag_dic[var]["cmip_varname"]
-        elif "isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower():  
+        elif ("isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower()) and "wiemip" not in MIPNAME.lower():  
             cube.var_name = diag_dic[var]["isimip_varname"]
 
         if "pft" in var and (
-            "ISIMIP" in MIPNAME.upper() or "crujra" in MIPNAME.lower()
+            ("isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower()) and "wiemip" not in MIPNAME.lower()
         ):
             # need to separate cube by pft
             for ipft in cube.coord("vegtype").points:
@@ -802,7 +802,7 @@ def write_out_final_cube(diag_dic, cube, var, out_dir, syr, eyr, l_onlymakefname
                     varout, cube, outfilename, ipft, fill_value
                 )
         elif "-pool" in var and (
-            "ISIMIP" in MIPNAME.upper() or "crujra" in MIPNAME.lower()
+            ("isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower()) and "wiemip" not in MIPNAME.lower()
         ):
             for ipool in cube.coord("scpool").points:
                 isimip_func.sort_and_write_pool_cube(
@@ -886,7 +886,7 @@ def write_out_final_cube(diag_dic, cube, var, out_dir, syr, eyr, l_onlymakefname
                                 print(f"ERROR: failed to mask invalid values for {var}: {e}")
                                 errorcode = STATUS_ERROR
                                 return outfilename, varout, errorcode
-                        if "isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower():
+                        if ("isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower()) and "wiemip" not in MIPNAME.lower():
                             # sort _nlim notation in var_name, as done in
                             # isimip_func.sort_and_write_pft/pool_cube for pft/pool cases
                             cubeout.var_name = varout
@@ -925,7 +925,7 @@ def write_out_final_cube(diag_dic, cube, var, out_dir, syr, eyr, l_onlymakefname
                             print(f"ERROR: failed to mask invalid values for {var}: {e}")
                             errorcode = STATUS_ERROR
                             return outfilename, varout, errorcode
-                    if "isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower():
+                    if ("isimip" in MIPNAME.lower() or "crujra" in MIPNAME.lower()) and "wiemip" not in MIPNAME.lower():
                         # sort _nlim notation in var_name, as done in
                         # isimip_func.sort_and_write_pft/pool_cube for pft/pool cases
                         cube.var_name = varout
@@ -974,17 +974,17 @@ def expand_to_global(cube, mip_name):
     is_half_degree_grid = (
         np.allclose(lat_diff, 0.5, atol=0.1) and np.allclose(lon_diff, 0.5, atol=0.1)
     )
-    is_imogen_lowres_grid = ("IMOGEN" in mip_name.upper()) or (
+    is_imogen_lowres_grid = ("imogen" in mip_name.lower()) or (
         (lat_diff > 2.4).all() and (lon_diff > 3.7).all()
     )
     
-    mip_name = mip_name.upper()
+    mip_name = mip_name.lower()
     if is_imogen_lowres_grid:
         latitude, longitude, nlat, nlon = imogen_func.make_global_grid_imogen_lowres()
-    elif "IMOGEN" not in mip_name:
-        if "ISIMIP" in mip_name or "CRUJRA" in mip_name.upper():
+    elif "imogen" not in mip_name:
+        if ("isimip" in mip_name or "crujra" in mip_name) and "wiemip" not in mip_name:
             latitude, longitude, nlat, nlon = isimip_func.make_global_grid_0p5()
-        elif "CMIP" in mip_name or "TRENDY" in mip_name.upper():
+        elif "cmip" in mip_name or "trendy" in mip_name:
             if is_half_degree_grid:
                 latitude, longitude, nlat, nlon = cmip_func.make_global_grid_0p5()
             else:
