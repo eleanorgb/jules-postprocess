@@ -505,6 +505,7 @@ def make_gridded_files(src_dir, diag_dic, time_cons, var, syr, eyr):
         "pft-pft",
         "pft-pft_annual",
         "frac_annual",
+        "pftfrac"
     ]:
         cube, errorcode = select_vegfrac(cube, var)
         if errorcode == STATUS_ERROR:
