@@ -192,9 +192,12 @@ def select_vegfrac(cube, var):
             "baresoilFrac": "soil",
             "residualFrac": ["urban", "lake", "ice"],
         }
+    
     else:
         print("ERROR: output not setup for this number of pfts")
         errorcode = 1
+
+    print("INFO: frac_names:", cube.coord("frac_name").points)
     try:
         cube = cube.extract(iris.Constraint(frac_name=vegtype_mapping[var]))
         if len(cube.coord("vegtype").points) > 1:
