@@ -185,8 +185,8 @@ def make_outfilename_imogen(out_dir, outprofile, var, syr, eyr, diag_dic):
 
     if not key in diag_dic.keys():
         print(f"ERROR: {key} not in diag_dic")
-        errorcode = 1
-        return outfilename, errorcode
+        print(f"ERROR: Available keys: {list(diag_dic.keys())}")
+        key = var
 
     if not L_JULES_ROSE:
         if diag_dic[key]["cmip_varname"] is not None:
