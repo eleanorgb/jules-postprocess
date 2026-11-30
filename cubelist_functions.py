@@ -76,7 +76,7 @@ def fch4_local_func(cube, var):
     errorcode = 0
     if not isinstance(cube, iris.cube.Cube):
         errorcode = 1
-        raise ValueError("cube must be an instance of iris.cube.Cube")
+        print("[ERROR] cube must be an instance of iris.cube.Cube")
 
     if "ch4subgrid" in [coord.name() for coord in cube.coords()]:
         cube = cube.collapsed("ch4subgrid", iris.analysis.MEAN)
@@ -98,7 +98,7 @@ def fwetl_local_func(cube, var):
     errorcode = 0
     if not isinstance(cube, iris.cube.Cube):
         errorcode = 1
-        raise ValueError("cube must be an instance of iris.cube.Cube")
+        print("[ERROR] cube must be an instance of iris.cube.Cube")
 
     if "ch4subgrid" in [coord.name() for coord in cube.coords()]:
         n_subgrid = len(cube.coord("ch4subgrid").points)
@@ -109,7 +109,7 @@ def fwetl_local_func(cube, var):
         cube.long_name = var
     else:
         errorcode = 1
-        raise ValueError("cube must have a ch4subgrid coordinate")
+        print("[ERROR] cube must have a ch4subgrid coordinate")
 
     return cube, errorcode
 
