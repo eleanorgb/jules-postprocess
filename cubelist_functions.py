@@ -82,7 +82,7 @@ def fch4_local_func(cube, var):
         cube = cube.collapsed("ch4subgrid", iris.analysis.MEAN)
     else:
         errorcode = 1
-        raise ValueError("cube must have a ch4subgrid coordinate")
+        print("[ERROR]: cube must have a ch4subgrid coordinate")
 
     # covnert units to Ch4
     ## cube.data = cube.core_data * 16.05 / 12.01
